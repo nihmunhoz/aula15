@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Notas para Professores</title>
+    <!-- Adiciona o Tailwind CSS para estilização -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Adiciona Font Awesome para ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.5s ease;
+        }
+
+        /* Animação de fade-in para a área de resultado */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="dark-theme min-h-screen flex items-center justify-center p-4">
+    <div id="main-container" class="p-8 rounded-2xl shadow-2xl w-full max-w-lg transition-colors duration-500 relative">
+        <!-- Botão de alternar tema -->
+        <button id="theme-toggle" class="absolute top-4 right-4 p-2 rounded-full transition-all duration-300 transform hover:scale-110">
+            <i id="theme-icon" class="fas fa-sun text-2xl"></i>
+        </button>
+
+        <!-- Título principal -->
+        <h1 class="text-3xl font-bold text-center mb-2">
+            <span id="main-title" class="bg-clip-text text-transparent">
+                Sistema de Avaliação
+            </span>
+        </h1>
+        <h2 id="subtitle" class="text-xl text-center mb-8">
+            Mantenha o controle das notas dos seus alunos!
+        </h2>
+
+        <!-- Formulário principal para entrada de dados -->
+        <div id="form-container" class="space-y-6 p-6 rounded-xl transition-colors duration-500">
+            <!-- Seleção de Aluno com Ícone -->
+            <div>
+                <label for="student-select" class="block text-sm font-medium mb-1">
+                    <i class="fas fa-user-graduate mr-2"></i>Selecione o Aluno:
+                </label>
+                <select id="student-select" class="block w-full p-3 rounded-md shadow-sm transition-colors duration-500">
+                    <option value="" disabled selected>Escolha um aluno</option>
+                    <option value="Cleyton">Cleyton</option>
+                    <option value="Maria">Maria</option>
+                    <option value="João">João</option>
+                </select>
+            </div>
+
+            <!-- Seleção de Matéria com Ícone -->
+            <div>
+                <label for="subject-select" class="block text-sm font-medium mb-1">
+                    <i class="fas fa-book-open mr-2"></i>Selecione a Matéria:
+                </label>
+                <select id="subject-select" class="block w-full p-3 rounded-md shadow-sm transition-colors duration-500">
+                    <option value="" disabled selected>Escolha uma matéria</option>
+                    <option value="Matemática">Matemática</option>
+                    <option value="Língua Portuguesa">Língua Portuguesa</option>
+                    <option value="Biologia">Biologia</option>
+                </select>
+            </div>
+
+            <!-- Campos de entrada para as notas com Ícones -->
+            <div>
+                <label class="block text-sm font-medium mb-2">
+                    <i class="fas fa-edit mr-2"></i>Digite as 3 notas (0 a 10):
+                </label>
+                <div class="flex space-x-2">
+                    <input type="number" id="nota1" class="flex-1 p-3 rounded-md shadow-sm transition-colors duration-500" min="0" max="10" step="0.1" placeholder="Nota 1">
+                    <input type="number" id="nota2" class="flex-1 p-3 rounded-md shadow-sm transition-colors duration-500" min="0" max="10" step="0.1" placeholder="Nota 2">
+                    <input type="number" id="nota3" class="flex-1 p-3 rounded-md shadow-sm transition-colors duration-500" min="0" max="10" step="0.1" placeholder="Nota 3">
+                </div>
+            </div>
+
+            <!-- Botão de cálculo com efeito de hover -->
+            <button id="calculate-btn" class="w-full font-semibold py-3 px-4 rounded-md shadow-md transition duration-200 ease-in-out">
+                Calcular Média
+            </button>
+        </div>
+
+        <!-- Área de resultado com animação de fade-in -->
+        <div id="result-area" class="mt-8 p-6 rounded-lg hidden opacity-0 transition-colors duration-500">
+            <h3 class="text-xl font-semibold mb-2">Resultado:</h3>
+            <p id="student-name"></p>
+            <p id="subject-name"></p>
+            <p id="average-score"></p>
+            <p id="letter-grade" class="text-2xl font-bold mt-2"></p>
+        </div>
+        
+        <!-- Área para mensagens de erro ou validação com ícones -->
+        <div id="message-box" class="mt-4 p-4 rounded-md text-sm hidden flex items-center transition-colors duration-500">
+            <i id="message-icon" class="fas mr-2"></i>
+            <span id="message-text"></span>
+        </div>
+    </div>
+
+    <script>
+        // Obtém referências aos elementos do DOM
+        const body = document.body;
+        const mainContainer = document.getElementById('main-container');
+        const mainTitle = document.getElementById('main-title');
+        const subtitle = document.getElementById('subtitle');
+        const formContainer = document.getElementById('form-container');
+        const labels = document.querySelectorAll('label');
+        const selects = document.querySelectorAll('select');
+        const inputs = document.querySelectorAll('input');
+        const calculateBtn = document.getElementById('calculate-btn');
+        const resultArea = document.getElementById('result-area');
+        const studentSelect = document.getElementById('student-select');
+        const subjectSelect = document.getElementById('subject-select');
+        const nota1Input = document.getElementById('nota1');
+        const nota2Input = document.getElementById('nota2');
+        const nota3Input = document.getElementById('nota3');
+        const studentNameDisplay = document.getElementById('student-name');
+        const subjectNameDisplay = document.getElementById('subject-name');
+        const averageScoreDisplay = document.getElementById('average-score');
+        const letterGradeDisplay = document.getElementById('letter-grade');
+        const messageBox = document.getElementById('message-box');
+        const messageIcon = document.getElementById('message-icon');
+        const messageText = document.getElementById('message-text');
+        const themeToggleBtn = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+
+        // Paletas de cores para os temas
+        const darkThemeColors = {
+            mainBg: '#006d77',
+            containerBg: '#83c5be',
+            title: 'linear-gradient(to right, #edf6f9, #e29578)',
+            subtitle: '#edf6f9',
+            formBg: '#006d77',
+            label: '#edf6f9',
+            inputBg: '#83c5be',
+            inputText: '#006d77',
+            inputBorder: '#e29578',
+            btnBg: '#ffddd2',
+            btnText: '#006d77',
+            btnHover: '#e29578',
+            resultAreaBg: '#83c5be',
+            resultTitle: '#006d77',
+            resultText: '#006d77',
+            messageBoxErrorBg: '#e29578',
+            messageBoxErrorText: '#006d77',
+            messageBoxSuccessBg: '#83c5be',
+            messageBoxSuccessText: '#006d77'
+        };
+
+        const lightThemeColors = {
+            mainBg: '#edf6f9',
+            containerBg: '#ffddd2',
+            title: '#006d77',
+            subtitle: '#e29578',
+            formBg: '#edf6f9',
+            label: '#006d77',
+            inputBg: '#ffddd2',
+            inputText: '#006d77',
+            inputBorder: '#e29578',
+            btnBg: '#006d77',
+            btnText: '#edf6f9',
+            btnHover: '#e29578',
+            resultAreaBg: '#ffddd2',
+            resultTitle: '#006d77',
+            resultText: '#006d77',
+            messageBoxErrorBg: '#e29578',
+            messageBoxErrorText: '#006d77',
+            messageBoxSuccessBg: '#83c5be',
+            messageBoxSuccessText: '#006d77'
+        };
+
+        // Função para aplicar o tema com base na paleta de cores
+        function applyTheme(theme) {
+            const colors = theme === 'dark' ? darkThemeColors : lightThemeColors;
+            body.className = `${theme}-theme min-h-screen flex items-center justify-center p-4`;
+            
+            mainContainer.style.backgroundColor = colors.containerBg;
+            formContainer.style.backgroundColor = colors.formBg;
+
+            if (typeof colors.title === 'string') {
+                mainTitle.style.background = 'none';
+                mainTitle.style.color = colors.title;
+            } else {
+                mainTitle.style.background = colors.title;
+                mainTitle.style.backgroundClip = 'text';
+                mainTitle.style.webkitBackgroundClip = 'text';
+                mainTitle.style.webkitTextFillColor = 'transparent';
+                mainTitle.style.color = 'initial'; // Reset color for compatibility
+            }
+
+            subtitle.style.color = colors.subtitle;
+
+            labels.forEach(label => label.style.color = colors.label);
+            selects.forEach(select => {
+                select.style.backgroundColor = colors.inputBg;
+                select.style.color = colors.inputText;
+                select.style.borderColor = colors.inputBorder;
+            });
+            inputs.forEach(input => {
+                input.style.backgroundColor = colors.inputBg;
+                input.style.color = colors.inputText;
+                input.style.borderColor = colors.inputBorder;
+            });
+
+            calculateBtn.style.backgroundColor = colors.btnBg;
+            calculateBtn.style.color = colors.btnText;
+            calculateBtn.onmouseover = () => calculateBtn.style.backgroundColor = colors.btnHover;
+            calculateBtn.onmouseout = () => calculateBtn.style.backgroundColor = colors.btnBg;
+            
+            resultArea.style.backgroundColor = colors.resultAreaBg;
+            document.querySelector('#result-area h3').style.color = colors.resultTitle;
+            document.querySelectorAll('#result-area p').forEach(p => p.style.color = colors.resultText);
+
+            // Atualiza o ícone e a cor do botão de tema
+            themeIcon.className = `fas ${theme === 'dark' ? 'fa-sun' : 'fa-moon'} text-2xl`;
+            themeIcon.style.color = theme === 'dark' ? '#edf6f9' : '#006d77';
+        }
+
+        // Função para alternar o tema
+        function toggleTheme() {
+            const currentTheme = body.classList.contains('dark-theme') ? 'light' : 'dark';
+            localStorage.setItem('theme', currentTheme);
+            body.className = ''; // Remove existing theme class
+            applyTheme(currentTheme);
+        }
+
+        // Aplica o tema inicial do localStorage ou padrão
+        const savedTheme = localStorage.getItem('theme') || 'dark';
+        applyTheme(savedTheme);
+
+        // Adiciona um listener de evento ao botão de alternância de tema
+        themeToggleBtn.addEventListener('click', toggleTheme);
+
+        // Adiciona um listener de evento ao botão de cálculo
+        calculateBtn.addEventListener('click', () => {
+            hideResult();
+            hideMessage();
+
+            const student = studentSelect.value;
+            const subject = subjectSelect.value;
+            const nota1 = parseFloat(nota1Input.value);
+            const nota2 = parseFloat(nota2Input.value);
+            const nota3 = parseFloat(nota3Input.value);
+            
+            if (!student || !subject) {
+                showMessage('Por favor, selecione o aluno e a matéria.', 'error');
+                return;
+            }
+
+            if (isNaN(nota1) || isNaN(nota2) || isNaN(nota3) || nota1 < 0 || nota1 > 10 || nota2 < 0 || nota2 > 10 || nota3 < 0 || nota3 > 10) {
+                showMessage('Por favor, insira 3 notas válidas entre 0 e 10.', 'error');
+                return;
+            }
+
+            const media = (nota1 + nota2 + nota3) / 3;
+            let letterGrade = '';
+            let gradeColor = '';
+            
+            if (media < 6) {
+                letterGrade = 'I (Insuficiente)';
+                gradeColor = 'text-red-600';
+            } else if (media < 8) {
+                letterGrade = 'R (Regular)';
+                gradeColor = 'text-yellow-600';
+            } else if (media < 9) {
+                letterGrade = 'B (Bom)';
+                gradeColor = 'text-blue-600';
+            } else {
+                letterGrade = 'MB (Muito Bom)';
+                gradeColor = 'text-green-600';
+            }
+
+            studentNameDisplay.textContent = `Aluno: ${student}`;
+            subjectNameDisplay.textContent = `Matéria: ${subject}`;
+            averageScoreDisplay.textContent = `Média: ${media.toFixed(2)}`;
+            letterGradeDisplay.textContent = letterGrade;
+            letterGradeDisplay.className = `text-2xl font-bold mt-2 ${gradeColor}`;
+            showResult();
+            showMessage('Média calculada com sucesso!', 'success');
+        });
+
+        // Função para exibir a área de resultado
+        function showResult() {
+            resultArea.classList.remove('hidden');
+            resultArea.classList.add('fade-in');
+        }
+
+        // Função para esconder a área de resultado
+        function hideResult() {
+            resultArea.classList.add('hidden');
+            resultArea.classList.remove('fade-in');
+        }
+
+        // Função para exibir mensagens na caixa de mensagem com ícones
+        function showMessage(message, type) {
+            const colors = body.classList.contains('dark-theme') ? darkThemeColors : lightThemeColors;
+            messageText.textContent = message;
+            messageBox.classList.remove('hidden');
+            messageBox.style.backgroundColor = type === 'error' ? colors.messageBoxErrorBg : colors.messageBoxSuccessBg;
+            messageBox.style.color = type === 'error' ? colors.messageBoxErrorText : colors.messageBoxSuccessText;
+            document.querySelector('#message-box i').className = `fas ${type === 'error' ? 'fa-times-circle' : 'fa-check-circle'} mr-2`;
+        }
+
+        // Função para esconder a caixa de mensagem
+        function hideMessage() {
+            messageBox.classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
